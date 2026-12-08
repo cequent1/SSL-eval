@@ -1,5 +1,5 @@
 // Service Worker pour l'application SSL Evaluation
-const CACHE_NAME = 'ssl-eval-v13'; // ⬅️ Incrémente ce numéro à chaque mise à jour !
+const CACHE_NAME = 'ssl-eval-v14'; // Incrémente ce numéro à chaque mise à jour
 const urlsToCache = [
   './',
   './index.html'
@@ -8,30 +8,28 @@ const urlsToCache = [
 // Installation du service worker
 self.addEventListener('install', function(event) {
   console.log('Service Worker: Installation en cours...');
-  
+
   // Force l'activation immédiate
   self.skipWaiting();
-  
+
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(function(cache) {
-        console.log('Service Worker: Mise en cache des fichiers');
-        return Promise.all(
-          urlsToCache.map(url => {
-            return cache.add(url).catch(err => {
-              console.error('Erreur cache pour:', url, err);
-            });
-          })
-        );
-      })
+    caches.open(CACHE_NAME).then(function(cache) {
+      console.log('Service Worker: Mise en cache des fichiers');
+      return Promise.all(
+        urlsToCache.map(function(url) {
+          return cache.add(new Request(url, { cache: 'reload' })).catch(function(err) {
+            console.error('Erreur cache pour:', url, err);
+          });
+        })
+      );
+    })
   );
 });
 
 // Activation du service worker
 self.addEventListener('activate', function(event) {
   console.log('Service Worker: Activation');
-  
-  // Prend le contrôle immédiatement
+
   event.waitUntil(
     caches.keys().then(function(cacheNames) {
       return Promise.all(
@@ -42,7 +40,8 @@ self.addEventListener('activate', function(event) {
           }
         })
       );
-    }).then(() => {
+    }).then(function() {
+      // Prend le contrôle immédiatement
       return self.clients.claim();
     })
   );
@@ -50,33 +49,20 @@ self.addEventListener('activate', function(event) {
 
 // Interception des requêtes - STRATÉGIE NETWORK FIRST
 self.addEventListener('fetch', function(event) {
-  if (!event.request.url.startsWith('http')) {
-    return;
-  }
-  
+  if (!event.request.url.startsWith('http') || event.request.method !== 'GET') return;
+
   event.respondWith(
-    // Essaie d'abord le réseau (pour avoir toujours la dernière version)
     fetch(event.request)
       .then(function(response) {
-        // Si succès, met en cache ET retourne
-        if (response && response.status === 200) {
-          const responseToCache = response.clone();
-          caches.open(CACHE_NAME).then(function(cache) {
-            cache.put(event.request, responseToCache);
-          });
+        if (response && response.status === 200 && response.type === 'basic') {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then(function(cache) { cache.put(event.request, copy); });
         }
         return response;
       })
       .catch(function() {
-        // Si échec réseau, utilise le cache
-        return caches.match(event.request).then(function(response) {
-          if (response) {
-            return response;
-          }
-          return new Response('Application hors ligne', {
-            status: 200,
-            headers: { 'Content-Type': 'text/plain' }
-          });
+        return caches.match(event.request).then(function(cached) {
+          return cached || caches.match('./index.html');
         });
       })
   );
