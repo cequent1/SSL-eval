@@ -242,33 +242,6 @@
             border-radius: 8px;
             font-size: 14px;
         }
-
-        .objective-checkbox {
-            width: 20px;
-            height: 20px;
-            border: 2px solid #ddd;
-            border-radius: 4px;
-            cursor: pointer;
-            position: relative;
-            transition: all 0.2s;
-            flex-shrink: 0;
-        }
-
-        .objective-checkbox.checked {
-            background: #4CAF50;
-            border-color: #4CAF50;
-        }
-
-        .objective-checkbox.checked::after {
-            content: '✓';
-            position: absolute;
-            color: white;
-            font-size: 14px;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-        }
-
         .objective-text {
             flex: 1;
             cursor: pointer;
@@ -292,22 +265,6 @@
             font-size: 12px;
             cursor: pointer;
             flex-shrink: 0;
-        }
-
-        .progress-bar {
-            width: 100%;
-            height: 8px;
-            background: #e0e0e0;
-            border-radius: 4px;
-            margin-top: 10px;
-            overflow: hidden;
-        }
-
-        .progress-fill {
-            height: 100%;
-            background: linear-gradient(45deg, #4CAF50, #45a049);
-            width: 0%;
-            transition: width 0.3s ease;
         }
 
         .summary {
@@ -416,31 +373,6 @@
         .participant-chip.completed {
             background: #d4edda;
             border-color: #4CAF50;
-        }
-
-        .chip-checkbox {
-            width: 16px;
-            height: 16px;
-            border: 2px solid #ddd;
-            border-radius: 3px;
-            cursor: pointer;
-            position: relative;
-            transition: all 0.2s;
-        }
-
-        .chip-checkbox.checked {
-            background: #4CAF50;
-            border-color: #4CAF50;
-        }
-
-        .chip-checkbox.checked::after {
-            content: '✓';
-            position: absolute;
-            color: white;
-            font-size: 10px;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
         }
 
         /* Modal styles */
@@ -610,6 +542,36 @@
 
         .chip-all.all-done {
             background: #6c757d;
+        }
+
+        /* Boules de neige (notes 0 à 3) */
+        .snowballs {
+            display: inline-flex;
+            gap: 5px;
+            flex-shrink: 0;
+            cursor: pointer;
+            padding: 4px 2px;
+        }
+
+        .ball {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid #c3c9d0;
+            background: #fff;
+            transition: background 0.15s, border-color 0.15s;
+        }
+
+        .score-1 .ball.on { background: #EE7B1C; border-color: #B8530A; }
+        .score-2 .ball.on { background: #F6D13B; border-color: #B8940A; }
+        .score-3 .ball.on { background: #4CAF50; border-color: #2E7D32; }
+
+        .participant-chip { cursor: pointer; }
+
+        .participant-chip .ball {
+            width: 14px;
+            height: 14px;
+            border-width: 1.5px;
         }
 
         /* Optimisations mobile - À ajouter à la fin de tes styles CSS existants */
@@ -927,7 +889,7 @@ window.addEventListener('load', () => {
     <script>
 
         // Change cette valeur uniquement quand les anciennes données doivent être effacées
-        const DATA_VERSION = '2026-12-09';
+        const DATA_VERSION = '2026-12-09c';
 
         function resetIfNewVersion() {
             if (localStorage.getItem('skiDataVersion') !== DATA_VERSION) {
@@ -1223,19 +1185,6 @@ window.addEventListener('load', () => {
             groups = savedGroups || {};
             currentGroupId = savedCurrentGroup;
 
-            // Fix completedObjectives Sets after loading from localStorage
-            Object.keys(groups).forEach(groupId => {
-                groups[groupId].participants.forEach(participant => {
-                    if (!participant.completedObjectives) {
-                        participant.completedObjectives = new Set();
-                    } else if (Array.isArray(participant.completedObjectives)) {
-                        // Convert array back to Set (localStorage converts Sets to arrays)
-                        participant.completedObjectives = new Set(participant.completedObjectives);
-                    } else if (participant.completedObjectives.constructor !== Set) {
-                        participant.completedObjectives = new Set();
-                    }
-                });
-            });
             validateGroupData();
         }
 
@@ -1271,7 +1220,7 @@ window.addEventListener('load', () => {
                             id: index + 1,
                             name: 'Unknown Participant',
                             level: group.level,
-                            completedObjectives: new Set()
+                            scores: {}
                         };
                         return;
                     }
@@ -1287,26 +1236,17 @@ window.addEventListener('load', () => {
                     if (!participant.id) {
                         participant.id = index + 1;
                     }
+                    if (!participant.scores || typeof participant.scores !== 'object' || Array.isArray(participant.scores)) {
+                    participant.scores = {};
+                    }
                 });
             });
         }
 
         // Save data to storage
         function saveData() {
-            // Convert Sets to arrays before saving (localStorage can't handle Sets directly)
-            const groupsToSave = {};
-            Object.keys(groups).forEach(groupId => {
-                groupsToSave[groupId] = {
-                    ...groups[groupId],
-                    participants: groups[groupId].participants.map(participant => ({
-                        ...participant,
-                        completedObjectives: Array.from(participant.completedObjectives || [])
-                    }))
-                };
-            });
-
             localStorage.setItem('skiObjectives', JSON.stringify(objectives));
-            localStorage.setItem('skiGroups', JSON.stringify(groupsToSave));
+            localStorage.setItem('skiGroups', JSON.stringify(groups));
             if (currentGroupId) {
                 localStorage.setItem('currentGroupId', currentGroupId);
             }
@@ -1490,7 +1430,7 @@ window.addEventListener('load', () => {
                             id: maxId,
                             name: name,
                             level: groupLevel,
-                            completedObjectives: new Set()
+                            scores: {}
                         });
                     }
                 }
@@ -1660,7 +1600,7 @@ window.addEventListener('load', () => {
                         id: index + 1,
                         name: name,
                         level: groupLevel,
-                        completedObjectives: new Set()
+                        scores: {}
                     });
                 }
             });
@@ -1744,6 +1684,16 @@ window.addEventListener('load', () => {
         }
 
         // ---------- Vue "Par objectif" : tout le groupe au niveau du groupe ----------
+        // ---------- Outils de notation ----------
+        function getScore(participant, level, index) {
+            return participant.scores[objKey(level, index)] || 0;
+        }
+
+        function ballsHTML(score) {
+            return [1, 2, 3].map(n => `<span class="ball ${score >= n ? 'on' : ''}"></span>`).join('');
+        }
+
+        // ---------- Vue "Par objectif" ----------
         function renderObjectives() {
             const container = document.getElementById('objectivesList');
             const group = groups[currentGroupId];
@@ -1768,9 +1718,9 @@ window.addEventListener('load', () => {
 
         function renderGroupObjectiveBlocks(group, level) {
             return (defaultObjectives[level] || []).map((objective, i) => {
-                const key = objKey(level, i);
-                const allDone = group.participants.length > 0 &&
-                                group.participants.every(p => p.completedObjectives.has(key));
+                const scores = group.participants.map(p => getScore(p, level, i));
+                const min = scores.length ? Math.min(...scores) : 0;
+                const allMax = scores.length > 0 && min === 3;
 
                 return `
                     <div class="objective-section">
@@ -1779,18 +1729,17 @@ window.addEventListener('load', () => {
                             <div class="info-icon" onclick="showObjectiveInfoById(${level}, ${i})">i</div>
                         </div>
                         <div class="participants-row">
-                            <button class="chip-all ${allDone ? 'all-done' : ''}"
+                            <button class="chip-all ${allMax ? 'all-done' : ''}"
                                     onclick="toggleObjectiveForGroup(${level}, ${i})">
-                                ${allDone ? 'Tout décocher' : 'Tout le groupe'}
+                                ${allMax ? 'Tout remettre à 0' : 'Tout le groupe → ' + (min + 1)}
                             </button>
                             ${group.participants.map(p => {
-                                const done = p.completedObjectives.has(key);
+                                const s = getScore(p, level, i);
                                 return `
-                                    <div class="participant-chip ${done ? 'completed' : ''}">
-                                        <div class="chip-checkbox ${done ? 'checked' : ''}"
-                                            onclick="toggleObjective(${p.id}, ${level}, ${i})"></div>
-                                        <span class="name-button"
-                                            onclick="toggleObjective(${p.id}, ${level}, ${i})">${p.name}</span>
+                                    <div class="participant-chip ${s === 3 ? 'completed' : ''}"
+                                        onclick="toggleObjective(${p.id}, ${level}, ${i})">
+                                        <span class="snowballs score-${s}">${ballsHTML(s)}</span>
+                                        <span class="name-button">${p.name}</span>
                                     </div>`;
                             }).join('')}
                         </div>
@@ -1800,15 +1749,17 @@ window.addEventListener('load', () => {
 
         // ---------- Vue "Par participant" ----------
         function renderObjectiveItems(participant, level) {
-            return (defaultObjectives[level] || []).map((objective, i) => `
-                <div class="objective-item">
-                    <div class="objective-checkbox ${participant.completedObjectives.has(objKey(level, i)) ? 'checked' : ''}"
-                        onclick="toggleObjective(${participant.id}, ${level}, ${i})"></div>
-                    <span class="objective-text"
-                        onclick="toggleObjective(${participant.id}, ${level}, ${i})">${objective.name}</span>
-                    <div class="info-icon" onclick="showObjectiveInfoById(${level}, ${i})">i</div>
-                </div>
-            `).join('');
+            return (defaultObjectives[level] || []).map((objective, i) => {
+                const score = getScore(participant, level, i);
+                return `
+                    <div class="objective-item">
+                        <div class="snowballs score-${score}"
+                            onclick="toggleObjective(${participant.id}, ${level}, ${i})">${ballsHTML(score)}</div>
+                        <span class="objective-text"
+                            onclick="toggleObjective(${participant.id}, ${level}, ${i})">${objective.name}</span>
+                        <div class="info-icon" onclick="showObjectiveInfoById(${level}, ${i})">i</div>
+                    </div>`;
+            }).join('');
         }
 
         function createParticipantCard(participant) {
@@ -1816,14 +1767,6 @@ window.addEventListener('load', () => {
             card.className = 'participant-card';
             card.style.borderLeftColor = getLevelColor(participant.level);
 
-            // Progression : uniquement les objectifs du niveau principal
-            const levelObjectives = defaultObjectives[participant.level] || [];
-            const completed = levelObjectives.filter((o, i) =>
-                participant.completedObjectives.has(objKey(participant.level, i))).length;
-            const total = levelObjectives.length;
-            const progress = total > 0 ? (completed / total) * 100 : 0;
-
-            // Parcours secondaires de la ligue
             const league = getLeagueOf(participant.level);
             const secondaryHTML = league ? [league.connais, league.decouvre].map(level => {
                 const sectionKey = `p${participant.id}-${level}`;
@@ -1847,9 +1790,6 @@ window.addEventListener('load', () => {
                 <div class="objectives-grid">
                     ${renderObjectiveItems(participant, participant.level)}
                 </div>
-                <div class="progress-bar">
-                    <div class="progress-fill" style="width: ${progress}%"></div>
-                </div>
                 ${secondaryHTML}
             `;
 
@@ -1861,43 +1801,46 @@ window.addEventListener('load', () => {
             const group = groups[currentGroupId];
             const participant = group.participants.find(p => p.id === participantId);
             participant.level = parseInt(newLevel);
-            // Plus de clear() : les coches sont rangées par niveau, rien n'est perdu
             saveData();
             refreshCurrentView();
         }
 
+        // Un appui : 0 -> 1 -> 2 -> 3 -> 0
         function toggleObjective(participantId, level, objectiveIndex) {
             const group = groups[currentGroupId];
             const participant = group.participants.find(p => p.id === participantId);
             const key = objKey(level, objectiveIndex);
+            const next = ((participant.scores[key] || 0) + 1) % 4;
 
-            if (participant.completedObjectives.has(key)) {
-                participant.completedObjectives.delete(key);
+            if (next === 0) {
+                delete participant.scores[key];
             } else {
-                participant.completedObjectives.add(key);
+                participant.scores[key] = next;
             }
 
             saveData();
             refreshCurrentView();
         }
 
-        // Coche (ou décoche) un objectif pour tout le groupe
+        // Aligne le groupe vers le haut ; quand tout le monde est à 3, remet tout à 0
         function toggleObjectiveForGroup(level, objectiveIndex) {
             const group = groups[currentGroupId];
+            if (group.participants.length === 0) return;
+
             const key = objKey(level, objectiveIndex);
-            const allDone = group.participants.every(p => p.completedObjectives.has(key));
+            const min = Math.min(...group.participants.map(p => getScore(p, level, objectiveIndex)));
 
             group.participants.forEach(p => {
-                if (allDone) {
-                    p.completedObjectives.delete(key);
-                } else {
-                    p.completedObjectives.add(key);
+                if (min === 3) {
+                    delete p.scores[key];
+                } else if (getScore(p, level, objectiveIndex) < min + 1) {
+                    p.scores[key] = min + 1;
                 }
             });
 
             saveData();
             refreshCurrentView();
-        }
+        }            
 
         // Ouvre la fenêtre d'info à partir du niveau et de la position de l'objectif
         function showObjectiveInfoById(level, index) {
@@ -1978,7 +1921,7 @@ window.addEventListener('load', () => {
                 id: newId,
                 name: name,
                 level: level,
-                completedObjectives: new Set()
+                scores: {}
             };
 
             group.participants.push(newParticipant);
