@@ -5,6 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-title" content="SSL Evaluation">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-status-bar-style" content="default">
     <meta name="mobile-web-app-title" content="SSL Evaluation">
@@ -574,6 +576,41 @@
         button:focus {
             outline: none;
         }
+        
+        /* Sections repliables (Je connais / Je découvre) */
+        .secondary-section {
+            margin-top: 12px;
+            border-top: 1px solid #e1e5e9;
+            padding-top: 4px;
+        }
+
+        .secondary-section > summary {
+            font-weight: 700;
+            font-size: 15px;
+            color: #2c3e50;
+            cursor: pointer;
+            padding: 10px 0;
+        }
+
+        .secondary-section .objectives-grid {
+            margin-top: 8px;
+        }
+
+        /* Bouton "Tout le groupe" */
+        .chip-all {
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            padding: 8px 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .chip-all.all-done {
+            background: #6c757d;
+        }
 
         /* Optimisations mobile - À ajouter à la fin de tes styles CSS existants */
 
@@ -836,8 +873,6 @@ window.addEventListener('load', () => {
             <div id="objectiveView" style="display: none;">
                 <div id="objectivesList"></div>
             </div>
-
-            <div class="summary" id="classSummary"></div>
         </div>
     </div>
 
@@ -890,19 +925,40 @@ window.addEventListener('load', () => {
     </div>
 
     <script>
+
+        // Change cette valeur uniquement quand les anciennes données doivent être effacées
+        const DATA_VERSION = '2026-12-09';
+
+        function resetIfNewVersion() {
+            if (localStorage.getItem('skiDataVersion') !== DATA_VERSION) {
+                localStorage.removeItem('skiGroups');
+                localStorage.removeItem('skiObjectives');
+                localStorage.removeItem('currentGroupId');
+                localStorage.setItem('skiDataVersion', DATA_VERSION);
+            }
+        }
+
         // Centralized level names
         const LEVEL_NAMES = {
-            1: "Swiss Snow Kids Village",
-            2: "Blue Prince",
-            3: "Blue King/Queen",
-            4: "Blue Star",
-            5: "Red Prince",
-            6: "Red King/Queen",
-            7: "Red Star",
-            8: "Academy Rookie",
-            9: "Academy Race",
-            10: "Academy Freestyle",
-            11: "Academy Freeride"
+            1: "Kids Je connais",
+            2: "Kids Je découvre",
+            3: "Kids",
+            4: "Blue Je connais",
+            5: "Blue Je découvre",
+            6: "Blue Prince",
+            7: "Blue King/Queen",
+            8: "Blue Star",
+            9: "Red Je connais",
+            10: "Red Je découvre",
+            11: "Red Prince",
+            12: "Red King/Queen",
+            13: "Red Star",
+            14: "Academy Je connais",
+            15: "Academy Je découvre",
+            16: "Academy Rookie",
+            17: "Academy Race",
+            18: "Academy Freestyle",
+            19: "Academy Freeride"
         };
 
         // Helper function to get level display name
@@ -912,23 +968,64 @@ window.addEventListener('load', () => {
 
         // Fonction pour obtenir la couleur selon le niveau
         function getLevelColor(level) {
-            if (level === 1) return '#28a745'; // Vert
-            if (level >= 2 && level <= 4) return '#007bff'; // Bleu  
-            if (level >= 5 && level <= 7) return '#dc3545'; // Rouge
-            if (level >= 8 && level <= 11) return '#343a40'; // Noir
+            if (level <=3) return '#28a745'; // Vert
+            if (level >= 4 && level <= 8) return '#007bff'; // Bleu  
+            if (level >= 9 && level <= 13) return '#dc3545'; // Rouge
+            if (level >= 14 && level <= 19) return '#343a40'; // Noir
             return '#667eea'; // Couleur par défaut
         }
 
+        // Chaque ligue : niveaux principaux + parcours secondaires associés
+        const LEAGUES = {
+            kids:    { label: "Kids",        levels: [3],              connais: 1,  decouvre: 2 },
+            blue:    { label: "Blue League", levels: [6, 7, 8],        connais: 4,  decouvre: 5 },
+            red:     { label: "Red League",  levels: [11, 12, 13],     connais: 9,  decouvre: 10 },
+            academy: { label: "Academy",     levels: [16, 17, 18, 19], connais: 14, decouvre: 15 }
+        };
+
+        function getLeagueOf(level) {
+            return Object.values(LEAGUES).find(l => l.levels.includes(parseInt(level))) || null;
+        }
+
+        // Identifiant d'une coche : niveau + position de l'objectif
+        function objKey(level, index) {
+            return `${level}-${index}`;
+        }
+
         // Helper function to generate level options for dropdowns
-        function generateLevelOptions(selectedLevel = null) {
-            return Object.keys(LEVEL_NAMES).map(level => {
-                const selected = selectedLevel == level ? 'selected' : '';
-                return `<option value="${level}" ${selected}>${LEVEL_NAMES[level]}</option>`;
+        function generateLevelOptions(selectedLevel = null, includeSecondary = false) {
+            return Object.values(LEAGUES).map(league => {
+                const levels = includeSecondary
+                    ? [league.connais, league.decouvre, ...league.levels]
+                    : league.levels;
+                const options = levels.map(level => {
+                    const selected = selectedLevel == level ? 'selected' : '';
+                    return `<option value="${level}" ${selected}>${LEVEL_NAMES[level]}</option>`;
+                }).join('');
+                return `<optgroup label="${league.label}">${options}</optgroup>`;
             }).join('');
         }
         // Default objective data
         const defaultObjectives = {
             1: [
+                { name: "Histoire de Snowli", piste: "Cours sur place",
+                description: "Connaît l'histoire de Snowli parce qu'elle a été activement traitée et lue pendant les cours.", video: "" },
+                { name: "Mon domaine skiable", piste: "Cours sur place",
+                description: "Connaît le domaine skiable parce qu'il a été présenté pendant les cours et que les lieux importants comme les remontées mécaniques et les pistes ont été abordés ensemble.", video: "" },
+                { name: "Mon équipement", piste: "Cours sur place",
+                description: "Connaît l'équipement, sait comment chausser et déchausser les skis ou le snowboard et quelles règles de manipulation sont spécifiques à l'équipement.", video: "" }
+            ],
+            2: [
+                { name: "Marcher avec un ski", piste: "Parc d'apprentissage, terrain plat",
+                description: "Se déplacer de manière autonome avec des aides à l'apprentissage.", video: "" },
+                { name: "Position parallèle à chasse-neige au plat", piste: "Parc d'apprentissage, terrain plat",
+                description: "Varier de façon autonome d'une position parallèle au chasse-neige avec des aides à l'apprentissage.", video: "" },
+                { name: "Glisser en chasse-neige", piste: "Parc d'apprentissage, terrain légèrement incliné et dégagé (avec contre-pente en option)",
+                description: "Descendre et freiner en chasse-neige à l'aide de moyens auxiliaires d'apprentissage.", video: "" },
+                { name: "Se relever avec des aides à l'apprentissage", piste: "Parc d'apprentissage, terrain plat",
+                description: "Se relever de manière autonome avec des aides à l'apprentissage.", video: "" }
+            ],
+            3: [
                 { name: "Marcher, monter, tourner", piste: "Parc d'apprentissage, terrain plat",
                 description: "Se déplacer et monter de manière autonome avec des aides à l'apprentissage.", video: "https://www.youtube.com/watch?v=Qop6nh1BQds" },
                 { name: "Glisser dans la ligne de pente skis parallèles et freiner", piste: "Parc d'apprentissage, terrain légèrement incliné et dégagé (avec contre-pente en option)",
@@ -936,7 +1033,31 @@ window.addEventListener('load', () => {
                 { name: "Changer de direction depuis la ligne de pente", piste: "Parc d'apprentissage, terrain légèrement incliné et dégagé (avec contre-pente en option)",
                 description: "Changer légèrement de direction avec les skis parallèles ou en chasse-neige avec des aides à l'apprentissage.", video: "https://www.youtube.com/watch?v=G2P3miBfETw" }
             ],
-            2: [
+            4: [
+                { name: "Explication des règles FIS", piste: "Cours sur place",
+                description: "Connaît les règles de la FIS parce qu'elles ont été expliquées pendant les cours et sait comment se comporter en toute sécurité sur les pistes.", video: "" },
+                { name: "Explication de la montée en téléski", piste: "Cours sur place",
+                description: "Sait comment se comporter correctement sur un téléski, une arbalète, un télésiège et dans une télécabine et comment les utiliser en toute sécurité.", video: "" },
+                { name: "Mon matériel", piste: "Cours sur place",
+                description: "Connaît le matériel (bâtons, matériel de cours), sait comment manipuler le matériel en toute sécurité et en fait un usage responsable.", video: "" }
+            ],
+            5: [
+                { name: "Monter en ciseaux et en escalier (1 ski)", piste: "Parc d'apprentissage, terrain plat passant à un terrain légèrement montant",
+                description: "Monter de manière autonome en ciseaux et en escalier.", video: "" },
+                { name: "Descente en traversée (avec aides à l'apprentissage)", piste: "Piste facile et bien damée",
+                description: "Descente en traversée avec les skis parallèles, si possible des deux côtés sur les carres amont avec des aides à l'apprentissage.", video: "" },
+                { name: "Se relever de manière autonome sur un terrain plat et dans la pente", piste: "Terrain plat, piste facile et bien damée",
+                description: "Se relever de manière autonome sur un terrain plat et dans la pente.", video: "" },
+                { name: "Glisser avec pédalage et tricks", piste: "Terrain légèrement incliné et dégagé (avec contre-pente en option)",
+                description: "Dans la ligne de pente, effectuer des exercices d'équilibre de façon sûre et contrôlée avec ou sans aides à l'apprentissage.", video: "" },
+                { name: "Amortir les bosses (pousser)", piste: "Petits sauts et vagues de neige, bords de piste/arête de terrain ou éléments de Magic Park",
+                description: "Franchir en toute sécurité des bosses et des creux, sans décoller les skis de la neige.", video: "" },
+                { name: "Glisser dans la ligne de pente en switch, position en V", piste: "Parc d'apprentissage, piste facile et large",
+                description: "Glisser en arrière de manière contrôlée dans la ligne de pente en position en V (position en chasse-neige).", video: "" },
+                { name: "Tourner dans un parcours simple", piste: "Différents parcours, par exemple forêt de mini-piquets, piste facile",
+                description: "Descente sûre et contrôlée dans un parcours en respectant différentes consignes (p. ex. forêt de piquets).", video: "" }
+            ],
+            6: [
                 { name: "Monter en ciseaux et en escalier", piste: "Parc d'apprentissage, terrain plat passant à un terrain légèrement montant",
                 description: "Monter de manière autonome en ciseaux et en escalier sans aides à l'apprentissage.", video: "https://www.youtube.com/watch?v=wcxOZeY9QV8" },
                 { name: "Glisser et freiner en chasse-neige", piste: "Parc d'apprentissage, terrain plat passant à un terrain légèrement descendant",
@@ -944,7 +1065,7 @@ window.addEventListener('load', () => {
                 { name: "Chasse-neige tournant", piste: "Piste facile, conditions de neige compacte",
                 description: "Enchaîner de façon autonome des virages fluides en position de chasse-neige.", video: "https://www.youtube.com/watch?v=tDdY5pDvVss" }
             ],
-            3: [
+            7: [
                 { name: "Descendre en traversée", piste: "Piste facile et bien damée",
                 description: "Descente en traversée avec les skis parallèles, des deux côtés sur les carres amont.", video: "https://www.youtube.com/watch?v=En3EzldkqNI" },
                 { name: "Franchir des bosses et effectuer des sauts faciles", piste: "Petits sauts et vagues de neige, bords de piste/arête de terrain ou éléments de Magic Park",
@@ -952,7 +1073,7 @@ window.addEventListener('load', () => {
                 { name: "Faire des virages chasse-neige", piste: "Piste facile et large, conditions de neige compacte",
                 description: "Enchaînement fluide de virages en chasse-neige avec position parallèle des skis dans la traversée.", video: "https://www.youtube.com/watch?v=oAY7iGVJDi4" }
             ],
-            4: [
+            8: [
                 { name: "Déraper latéralement", piste: "Terrain moyennement raide, piste moyennement difficile, conditions de neige compacte",
                 description: "Dérapage latéral, des deux côtés, proche de la ligne de pente, avec les skis parallèles.", video: "https://www.youtube.com/watch?v=68nfzeL9KI0" },
                 { name: "Changer de direction en switch dans une position en V", piste: "Piste plate, facile, large, bien visible et bien damée, parc d'apprentissage",
@@ -960,7 +1081,31 @@ window.addEventListener('load', () => {
                 { name: "Virage chasse-neige avec des tricks d'équilibre", piste: "Piste facile, vallonnée, conditions de neige compacte, piste facile et large, piste moyennement difficile, vallonnée",
                 description: "Effectuer des virages en chasse-neige liés de manière contrôlée et fluide, tout en réalisant, en traversée, différents exercices d'équilibre sous différentes formes d'organisation (p. ex. individuellement, en exercice à deux ou en file).", video: "https://www.youtube.com/watch?v=M_b2pwCy1EI" }
             ],
-            5: [
+            9: [
+                { name: "Directives dans les snowparks", piste: "Snowpark",
+                description: "Connaît par cœur les directives dans les snowparks de SKUS et peut les appliquer activement.", video: "" },
+                { name: "La neige et ses variantes", piste: "Cours sur place",
+                description: "Il connaît les différents types de neige, sait en quoi ils diffèrent et sait à quoi il faut faire attention selon les conditions d'enneigement.", video: "" },
+                { name: "Montagne et environnement", piste: "Cours sur place",
+                description: "Connaît les bases fondamentales sur la montagne et l'environnement, sait adopter un comportement respectueux de la nature et de l'environnement.", video: "" }
+            ],
+            10: [
+                { name: "Freiner en parallèle à partir d'une descente en traversée", piste: "Terrain plat à moyennement raide, piste facile, conditions de neige compacte",
+                description: "Arrêt/Freinage contrôlé des deux côtés avec les skis parallèles à partir d'une descente en traversée.", video: "" },
+                { name: "Pas de patineur au plat", piste: "Terrain plat passant à un terrain légèrement montant",
+                description: "Sur terrain plat à légèrement en pente, déplacement avec accélération en pas de patineur en poussant et en glissant.", video: "" },
+                { name: "Pas tournant vers l'amont", piste: "Terrain plat passant à un terrain légèrement descendant, piste facile et large",
+                description: "Changements de direction effectués vers l'amont par des pas divergents avec un minimum de dérapage et de glisse.", video: "" },
+                { name: "Virage sur un ski vers l'amont sur le ski intérieur et le ski extérieur", piste: "Section de piste plate, piste facile et bien damée",
+                description: "Effectuer des virages sur un ski vers l'amont (virages en éventail).", video: "" },
+                { name: "Valse", piste: "Terrain plat à moyennement raide, conditions de neige compacte",
+                description: "Valses fluides à gauche et à droite (rotations de 360°) avec les skis le plus parallèles possible, skis en contact permanent avec la neige.", video: "" },
+                { name: "Fifty/fifty sur une box", piste: "Box plate facile",
+                description: "Slider sur la box avec les skis parallèles et orientés longitudinalement.", video: "" },
+                { name: "Virage parallèle dans un couloir de piquets", piste: "Piste moyennement difficile, différents couloirs à piquets et parcours",
+                description: "Virages parallèles contrôlés dans différents espaces prédéfinis avec des transitions aussi fluides que possible.", video: "" }
+            ],
+            11: [
                 { name: "Skier dans les bosses et les dépressions", piste: "Petits sauts et vagues de neige, bords de piste/arête de terrain ou éléments de Magic Park",
                 description: "Franchir en toute sécurité les bosses et dépressions avec les skis en position parallèle en fléchissant ou en tendant les jambes de manière adaptée afin de garantir un contact permanent avec la neige.", video: "https://www.youtube.com/watch?v=bR5tYW4NlRQ" },
                 { name: "Freiner en parallèle", piste: "Terrain plat à moyennement raide, différents types de neige",
@@ -968,7 +1113,7 @@ window.addEventListener('load', () => {
                 { name: "Virage parallèle (dérapé)", piste: "Terrain plat à moyennement raide",
                 description: "Effectuer de manière autonome plusieurs virages consécutifs avec les skis parallèles.", video: "https://www.youtube.com/watch?v=NbPqeJnHYhY" }
             ],
-            6: [
+            12: [
                 { name: "Virages courts", piste: "Piste facile, conditions de neige compacte",
                 description: "Virages courts rythmés en contrôlant la vitesse et en conservant la stabilité du haut du corps.", video: "https://www.youtube.com/watch?v=yIgoJnK-_6k" },
                 { name: "Sauter et atterrir de façon sûre", piste: "XS/S-line, snowpark, petit tremplin ou arête de terrain",
@@ -976,7 +1121,7 @@ window.addEventListener('load', () => {
                 { name: "Virages parallèles de différents rayons", piste: "Piste moyennement difficile, différents types de neige",
                 description: "Effectuer de manière autonome plusieurs virages consécutifs avec les skis parallèles en modifiant le rayon (utilisation des bâtons visible).", video: "https://www.youtube.com/watch?v=CIZ-0NMSBSA" }
             ],
-            7: [
+            13: [
                 { name: "Virages chasse-neige en switch", piste: "Piste plate, facile, large, bien visible et bien damée",
                 description: "Virages en chasse-neige enchaînés de manière contrôlée, en switch.", video: "https://www.youtube.com/watch?v=QvxJM0yMQnQ" },
                 { name: "Virages sur un ski sur le ski intérieur et le ski extérieur", piste: "Section de piste plate, piste facile et bien damée",
@@ -984,7 +1129,25 @@ window.addEventListener('load', () => {
                 { name: "Virages courts sur une piste de difficulté moyenne", piste: "Piste moyennement difficile, conditions de neige compacte",
                 description: "Virages courts rythmés en contrôlant la vitesse et en conservant la stabilité du haut du corps (utilisation des bâtons visible).", video: "https://www.youtube.com/watch?v=LANTv-5HvwU" }
             ],
-            8: [
+            14: [
+                { name: "Maniement et utilisation d'un DVA", piste: "Terrain non damé / hors-piste, neige poudreuse / neige lourde",
+                description: "Sait comment allumer et éteindre un DVA, comment le porter et l'utiliser, et connaît les bases de son utilisation en cas d'urgence.", video: "" },
+                { name: "Introduction aux connaissances sur les avalanches", piste: "Terrain non damé / hors-piste, neige poudreuse / neige lourde",
+                description: "Connaît les facteurs fondamentaux qui influencent les avalanches, connaît le bulletin d'avalanches et sait faire de premières évaluations simples du risque d'avalanche.", video: "" },
+                { name: "Comment devenir un.e professeur.e de sports de neige ?", piste: "Cours sur place",
+                description: "Connaît les principales étapes pour devenir professeur.e de sports de neige, sait quelles formations sont nécessaires et comment se présente le parcours à travers les différents niveaux de formation.", video: "" }
+            ],
+            15: [
+                { name: "Virages coupés vers l'amont", piste: "Piste facile et large",
+                description: "Effectuer des virages coupés vers l'amont (éventail de virages).", video: "" },
+                { name: "Sauts straights", piste: "Snowpark, XS/S-line, petit tremplin ou arête de terrain",
+                description: "La forme de saut (appelée auparavant straight->variation du basic air) est visible en tant que telle. Effectuer les phases de préparation, de déclenchement, principale et finale en toute sécurité.", video: "" },
+                { name: "Virages parallèles en switch vers l'amont", piste: "Piste plate, facile, large, bien visible et bien damée",
+                description: "Effectuer des virages parallèles contrôlés en switch vers l'amont des deux côtés (virages en éventail).", video: "" },
+                { name: "Pas tournants en forme de S", piste: "Terrain plat passant à un terrain légèrement descendant, piste facile et large",
+                description: "Changement de direction par des pas divergents avec un minimum de dérapage et de glisse.", video: "" }
+            ],
+            16: [
                 { name: "Virages courts avec utilisation des bâtons sur une piste difficile", piste: "Piste moyennement difficile, vallonnée, piste difficile, vallonnée",
                 description: "Virages courts rythmés en contrôlant la vitesse et en conservant la stabilité du haut du corps (utilisation des bâtons visible).", video: "https://www.youtube.com/watch?v=WwXRInE5b8w" },
                 { name: "Virages coupés sur une piste facile et large", piste: "Piste facile et large",
@@ -992,7 +1155,7 @@ window.addEventListener('load', () => {
                 { name: "Virages parallèles en neige non préparée", piste: "Pistes non damées, différents types de neige",
                 description: "Descente contrôlée et fluide avec les skis parallèles et dans une attitude de base stable.", video: "" }
             ],
-            9: [
+            17: [
                 { name: "Virages courts de compétition", piste: "Terrain moyennement raide et dégagé, conditions de neige compacte",
                 description: "Virage court coupé axé sur la performance.", video: "" },
                 { name: "Virages parallèles de compétition", piste: "Terrain plat à moyennement raide",
@@ -1008,7 +1171,7 @@ window.addEventListener('load', () => {
                 { name: "Entraînement slalom géant ou slalom", piste: "Différentes pistes, de faciles à difficiles",
                 description: "Choix d'une ligne adaptée à la situation. Mise en œuvre des Racing Basics.", video: "" }
             ],
-            10: [
+            18: [
                 { name: "Virages parallèles en switch", piste: "Piste plate, facile, large, bien visible et bien damée",
                 description: "Enchaînement de virages en switch avec les skis aussi parallèles que possible et des phases de virage visibles.", video: "" },
                 { name: "Box 90° on/off", piste: "Box facile",
@@ -1024,7 +1187,7 @@ window.addEventListener('load', () => {
                 { name: "Skicross", piste: "Skicross ou fun-line",
                 description: "Maîtriser les différents éléments en toute sécurité. Fluidité de la descente et vitesse adaptées aux éléments.", video: "" }
             ],
-            11: [
+            19: [
                 { name: "Challenge DVA", piste: "En terrain (piste non damée) ou sur installation d'entraînement DVA",
                 description: "Utiliser correctement le DVA (trouver une personne ensevelie).", video: "" },
                 { name: "Choisir les lignes et les points d'arrêt en hors-piste", piste: "Terrain non damé / hors-piste",
@@ -1048,21 +1211,10 @@ window.addEventListener('load', () => {
         let currentView = 'participant';
         let isEditMode = false;
 
-        // Change cette valeur uniquement quand les anciennes données doivent être effacées
-        const DATA_VERSION = '2026-12-08';
-
-        function resetIfNewVersion() {
-            if (localStorage.getItem('skiDataVersion') !== DATA_VERSION) {
-                localStorage.removeItem('skiGroups');
-                localStorage.removeItem('skiObjectives');
-                localStorage.removeItem('currentGroupId');
-                localStorage.setItem('skiDataVersion', DATA_VERSION);
-            }
-        }
 
         // Load data from storage
         function loadData() {
-            resetifNewVersion();
+            resetIfNewVersion();
             const savedObjectives = JSON.parse(localStorage.getItem('skiObjectives') || 'null');
             const savedGroups = JSON.parse(localStorage.getItem('skiGroups') || 'null');
             const savedCurrentGroup = localStorage.getItem('currentGroupId');
@@ -1104,7 +1256,7 @@ window.addEventListener('load', () => {
 
                 // Ensure group has a level property
                 if (!group.level || isNaN(group.level)) {
-                    group.level = 2; // Default to Blue Prince if missing
+                    group.level = 6; // Default to Blue Prince if missing
                 }
 
                 // Ensure participants array exists
@@ -1180,7 +1332,7 @@ window.addEventListener('load', () => {
             showSection('createGroupSection');
             // Reset form
             document.getElementById('groupName').value = '';
-            document.getElementById('groupLevel').innerHTML = generateLevelOptions(2);
+            document.getElementById('groupLevel').innerHTML = generateLevelOptions(6);
             const participantInputsHTML = `
                 <div class="participant-item">
                     <input type="text" placeholder="Prénom" class="participant-name-input">
@@ -1198,10 +1350,9 @@ window.addEventListener('load', () => {
             showSection('objectivesSection');
             
             // Populate level dropdown
-            document.getElementById('objectivesLevel').innerHTML = generateLevelOptions(1);
-            
-            // Show objectives for level 1 by default
-            displayObjectivesForLevel(1);
+            document.getElementById('objectivesLevel').innerHTML = generateLevelOptions(6, true);
+            // Show objectives for level Blue Prince by default
+            displayObjectivesForLevel(6);
         }
 
         function displayObjectivesForLevel(level) {
@@ -1307,7 +1458,8 @@ window.addEventListener('load', () => {
             const group = groups[currentGroupId];
             const oldParticipants = [...group.participants]; // Keep reference for progress preservation
 
-            // Update group info
+            // Avant de modifier le groupe :
+            const oldGroupLevel = group.level;
             group.name = groupName;
             group.level = groupLevel;
 
@@ -1327,7 +1479,8 @@ window.addEventListener('load', () => {
                             newParticipants.push({
                                 ...existingParticipant,
                                 name: name,
-                                level: groupLevel // Apply group level change
+                                // Ne change que les participants qui étaient au niveau du groupe
+                                level: existingParticipant.level == oldGroupLevel ? groupLevel : existingParticipant.level
                             });
                         }
                     } else {
@@ -1403,7 +1556,7 @@ window.addEventListener('load', () => {
                 const group = groups[groupId];
 
                 // Safe fallbacks for missing properties
-                const groupLevel = group.level || 2;
+                const groupLevel = group.level || 6; // Default to Blue Prince if missing
                 const participantCount = (group.participants && group.participants.length) || 0;
                 const groupName = group.name || 'Unnamed Group';
 
@@ -1562,7 +1715,6 @@ window.addEventListener('load', () => {
             } else {
                 renderObjectives();
             }
-            updateClassSummary();
         }
 
         function renderParticipants() {
@@ -1576,69 +1728,112 @@ window.addEventListener('load', () => {
             });
         }
 
+        // ---------- Sections repliables : mémorise celles qui sont ouvertes ----------
+        const openSections = {};
+
+        function setSectionOpen(element, key) {
+            openSections[key] = element.open;
+        }
+
+        function refreshCurrentView() {
+            if (currentView === 'participant') {
+                renderParticipants();
+            } else {
+                renderObjectives();
+            }
+        }
+
+        // ---------- Vue "Par objectif" : tout le groupe au niveau du groupe ----------
         function renderObjectives() {
             const container = document.getElementById('objectivesList');
             const group = groups[currentGroupId];
+            const league = getLeagueOf(group.level);
 
-            // Group participants by level
-            const participantsByLevel = {};
-            group.participants.forEach(participant => {
-                if (!participantsByLevel[participant.level]) {
-                    participantsByLevel[participant.level] = [];
-                }
-                participantsByLevel[participant.level].push(participant);
-            });
+            let html = renderGroupObjectiveBlocks(group, group.level);
 
-            container.innerHTML = '';
+            if (league) {
+                [league.connais, league.decouvre].forEach(level => {
+                    const sectionKey = `g-${level}`;
+                    html += `
+                        <details class="secondary-section" ${openSections[sectionKey] ? 'open' : ''}
+                                ontoggle="setSectionOpen(this, '${sectionKey}')">
+                            <summary>${LEVEL_NAMES[level]}</summary>
+                            ${renderGroupObjectiveBlocks(group, level)}
+                        </details>`;
+                });
+            }
 
-            // Get objectives for main group level
-            const mainLevelObjectives = defaultObjectives[group.level] || [];
+            container.innerHTML = html;
+        }
 
-            mainLevelObjectives.forEach((objective, objectiveIndex) => {
-                const section = document.createElement('div');
-                section.className = 'objective-section';
+        function renderGroupObjectiveBlocks(group, level) {
+            return (defaultObjectives[level] || []).map((objective, i) => {
+                const key = objKey(level, i);
+                const allDone = group.participants.length > 0 &&
+                                group.participants.every(p => p.completedObjectives.has(key));
 
-                section.innerHTML = `
-                    ${Object.keys(participantsByLevel).map(level => {
-                    const levelParticipants = participantsByLevel[level];
-                    const levelObjectives = defaultObjectives[level] || [];
-                    const levelObjective = levelObjectives[objectiveIndex];
-
-                    if (!levelObjective) return '';
-
-                    return `
-                        <div class="level-group">
-                            <div class="level-group-header">
-                                <div class="level-group-title">${levelObjective.name}</div>
-                                <div class="info-icon" data-obj-name="${objective.name}" data-obj-piste="${objective.piste || ''}" data-obj-desc="${objective.description}" data-obj-video="${objective.video || ''}" onclick="showObjectiveInfoFromData(this)">i</div>
-                            </div>
-                                <div class="participants-row">
-                                ${levelParticipants.map(participant => `
-                                    <div class="participant-chip ${participant.completedObjectives.has(objectiveIndex) ? 'completed' : ''}">
-                                        <div class="chip-checkbox ${participant.completedObjectives.has(objectiveIndex) ? 'checked' : ''}" 
-                                                onclick="toggleObjectiveInView(${participant.id}, ${objectiveIndex})"></div>
-                                        <span class="name-button" onclick="toggleObjectiveInView(${participant.id}, ${objectiveIndex})" >${participant.name}</span>
-                                    </div>
-                                `).join('')}
-                            </div>
+                return `
+                    <div class="objective-section">
+                        <div class="level-group-header">
+                            <div class="level-group-title">${objective.name}</div>
+                            <div class="info-icon" onclick="showObjectiveInfoById(${level}, ${i})">i</div>
                         </div>
-                    `;
-                }).join('')}
-                `;
+                        <div class="participants-row">
+                            <button class="chip-all ${allDone ? 'all-done' : ''}"
+                                    onclick="toggleObjectiveForGroup(${level}, ${i})">
+                                ${allDone ? 'Tout décocher' : 'Tout le groupe'}
+                            </button>
+                            ${group.participants.map(p => {
+                                const done = p.completedObjectives.has(key);
+                                return `
+                                    <div class="participant-chip ${done ? 'completed' : ''}">
+                                        <div class="chip-checkbox ${done ? 'checked' : ''}"
+                                            onclick="toggleObjective(${p.id}, ${level}, ${i})"></div>
+                                        <span class="name-button"
+                                            onclick="toggleObjective(${p.id}, ${level}, ${i})">${p.name}</span>
+                                    </div>`;
+                            }).join('')}
+                        </div>
+                    </div>`;
+            }).join('');
+        }
 
-                container.appendChild(section);
-            });
+        // ---------- Vue "Par participant" ----------
+        function renderObjectiveItems(participant, level) {
+            return (defaultObjectives[level] || []).map((objective, i) => `
+                <div class="objective-item">
+                    <div class="objective-checkbox ${participant.completedObjectives.has(objKey(level, i)) ? 'checked' : ''}"
+                        onclick="toggleObjective(${participant.id}, ${level}, ${i})"></div>
+                    <span class="objective-text"
+                        onclick="toggleObjective(${participant.id}, ${level}, ${i})">${objective.name}</span>
+                    <div class="info-icon" onclick="showObjectiveInfoById(${level}, ${i})">i</div>
+                </div>
+            `).join('');
         }
 
         function createParticipantCard(participant) {
             const card = document.createElement('div');
             card.className = 'participant-card';
-            card.style.borderLeftColor = getLevelColor(participant.level)
+            card.style.borderLeftColor = getLevelColor(participant.level);
 
+            // Progression : uniquement les objectifs du niveau principal
             const levelObjectives = defaultObjectives[participant.level] || [];
-            const completed = participant.completedObjectives.size;
+            const completed = levelObjectives.filter((o, i) =>
+                participant.completedObjectives.has(objKey(participant.level, i))).length;
             const total = levelObjectives.length;
             const progress = total > 0 ? (completed / total) * 100 : 0;
+
+            // Parcours secondaires de la ligue
+            const league = getLeagueOf(participant.level);
+            const secondaryHTML = league ? [league.connais, league.decouvre].map(level => {
+                const sectionKey = `p${participant.id}-${level}`;
+                return `
+                    <details class="secondary-section" ${openSections[sectionKey] ? 'open' : ''}
+                            ontoggle="setSectionOpen(this, '${sectionKey}')">
+                        <summary>${LEVEL_NAMES[level]}</summary>
+                        <div class="objectives-grid">${renderObjectiveItems(participant, level)}</div>
+                    </details>`;
+            }).join('') : '';
 
             card.innerHTML = `
                 <div class="participant-header">
@@ -1650,80 +1845,65 @@ window.addEventListener('load', () => {
                     </div>
                 </div>
                 <div class="objectives-grid">
-                    ${levelObjectives.map((objective, i) => `
-                        <div class="objective-item">
-                            <div class="objective-checkbox ${participant.completedObjectives.has(i) ? 'checked' : ''}" 
-                                 onclick="toggleObjective(${participant.id}, ${i})"></div>
-                            <span class="objective-text" onclick="toggleObjective(${participant.id}, ${i})">${objective.name}</span>
-                            <div class="info-icon" data-obj-name="${objective.name}" data-obj-piste="${objective.piste || ''}" data-obj-desc="${objective.description}" data-obj-video="${objective.video || ''}" onclick="showObjectiveInfoFromData(this)">i</div>                            
-                        </div>
-                    `).join('')}
+                    ${renderObjectiveItems(participant, participant.level)}
                 </div>
                 <div class="progress-bar">
                     <div class="progress-fill" style="width: ${progress}%"></div>
                 </div>
-                
+                ${secondaryHTML}
             `;
 
             return card;
         }
 
+        // ---------- Actions ----------
         function changeParticipantLevel(participantId, newLevel) {
             const group = groups[currentGroupId];
             const participant = group.participants.find(p => p.id === participantId);
             participant.level = parseInt(newLevel);
-            participant.completedObjectives.clear(); // Reset objectives when level changes
+            // Plus de clear() : les coches sont rangées par niveau, rien n'est perdu
             saveData();
-
-            if (currentView === 'participant') {
-                renderParticipants();
-            } else {
-                renderObjectives();
-            }
-            updateClassSummary();
+            refreshCurrentView();
         }
 
-        function toggleObjective(participantId, objectiveIndex) {
+        function toggleObjective(participantId, level, objectiveIndex) {
             const group = groups[currentGroupId];
             const participant = group.participants.find(p => p.id === participantId);
+            const key = objKey(level, objectiveIndex);
 
-            if (participant.completedObjectives.has(objectiveIndex)) {
-                participant.completedObjectives.delete(objectiveIndex);
+            if (participant.completedObjectives.has(key)) {
+                participant.completedObjectives.delete(key);
             } else {
-                participant.completedObjectives.add(objectiveIndex);
+                participant.completedObjectives.add(key);
             }
 
             saveData();
-
-            if (currentView === 'participant') {
-                renderParticipants();
-            } else {
-                renderObjectives();
-            }
-            updateClassSummary();
+            refreshCurrentView();
         }
 
-        function toggleObjectiveInView(participantId, objectiveIndex) {
-            toggleObjective(participantId, objectiveIndex);
-        }
-
-        function showObjectiveInfoFromData(element) {
-            const name = element.dataset.objName;
-            const description = element.dataset.objDesc;
-            const video = element.dataset.objVideo || '';
-            const piste = element.dataset.objPiste || '';
-            showObjectiveInfo(name,piste, description, video);
-        }
-
-        function updateClassSummary() {
+        // Coche (ou décoche) un objectif pour tout le groupe
+        function toggleObjectiveForGroup(level, objectiveIndex) {
             const group = groups[currentGroupId];
-            const totalObjectives = group.participants.reduce((sum, p) => sum + (defaultObjectives[p.level] || []).length, 0);
-            const completedObjectives = group.participants.reduce((sum, p) => sum + p.completedObjectives.size, 0);
-            const overallProgress = totalObjectives > 0 ? Math.round((completedObjectives / totalObjectives) * 100) : 0;
+            const key = objKey(level, objectiveIndex);
+            const allDone = group.participants.every(p => p.completedObjectives.has(key));
 
-            document.getElementById('classSummary').innerHTML = `
-                Progrès du groupe : ${overallProgress}%
-            `;
+            group.participants.forEach(p => {
+                if (allDone) {
+                    p.completedObjectives.delete(key);
+                } else {
+                    p.completedObjectives.add(key);
+                }
+            });
+
+            saveData();
+            refreshCurrentView();
+        }
+
+        // Ouvre la fenêtre d'info à partir du niveau et de la position de l'objectif
+        function showObjectiveInfoById(level, index) {
+            const objective = (defaultObjectives[level] || [])[index];
+            if (!objective) return;
+            showObjectiveInfo(objective.name, objective.piste || '', objective.description, objective.video || '');
         }
 
         function deleteGroup(groupId) {
@@ -1810,7 +1990,6 @@ window.addEventListener('load', () => {
             } else {
                 renderObjectives();
             }
-            updateClassSummary();
 
             closeModal('addParticipantModal');
         }
@@ -1858,7 +2037,7 @@ window.addEventListener('load', () => {
              // Populate level dropdowns avec vérification
             const groupLevelSelect = document.getElementById('groupLevel');
             if (groupLevelSelect) {
-                groupLevelSelect.innerHTML = generateLevelOptions(2);
+                groupLevelSelect.innerHTML = generateLevelOptions(6);
             }
             
             
