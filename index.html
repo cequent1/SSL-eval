@@ -889,7 +889,7 @@ window.addEventListener('load', () => {
     <script>
 
         // Change cette valeur uniquement quand les anciennes données doivent être effacées
-        const DATA_VERSION = '2026-12-09c';
+        const DATA_VERSION = '2026-12-10';
 
         function resetIfNewVersion() {
             if (localStorage.getItem('skiDataVersion') !== DATA_VERSION) {
@@ -982,10 +982,10 @@ window.addEventListener('load', () => {
                 description: "Se déplacer de manière autonome avec des aides à l'apprentissage.", video: "" },
                 { name: "Position parallèle à chasse-neige au plat", piste: "Parc d'apprentissage, terrain plat",
                 description: "Varier de façon autonome d'une position parallèle au chasse-neige avec des aides à l'apprentissage.", video: "" },
+                { name: "Se relever avec des aides à l'apprentissage", piste: "Parc d'apprentissage, terrain plat",
+                description: "Se relever de manière autonome avec des aides à l'apprentissage.", video: "" },
                 { name: "Glisser en chasse-neige", piste: "Parc d'apprentissage, terrain légèrement incliné et dégagé (avec contre-pente en option)",
                 description: "Descendre et freiner en chasse-neige à l'aide de moyens auxiliaires d'apprentissage.", video: "" },
-                { name: "Se relever avec des aides à l'apprentissage", piste: "Parc d'apprentissage, terrain plat",
-                description: "Se relever de manière autonome avec des aides à l'apprentissage.", video: "" }
             ],
             3: [
                 { name: "Marcher, monter, tourner", piste: "Parc d'apprentissage, terrain plat",
@@ -996,28 +996,28 @@ window.addEventListener('load', () => {
                 description: "Changer légèrement de direction avec les skis parallèles ou en chasse-neige avec des aides à l'apprentissage.", video: "https://www.youtube.com/watch?v=G2P3miBfETw" }
             ],
             4: [
-                { name: "Explication des règles FIS", piste: "Cours sur place",
+                { name: "Règles FIS", piste: "Cours sur place",
                 description: "Connaît les règles de la FIS parce qu'elles ont été expliquées pendant les cours et sait comment se comporter en toute sécurité sur les pistes.", video: "" },
-                { name: "Explication de la montée en téléski", piste: "Cours sur place",
+                { name: "Utilisation des remontées mécaniques", piste: "Cours sur place",
                 description: "Sait comment se comporter correctement sur un téléski, une arbalète, un télésiège et dans une télécabine et comment les utiliser en toute sécurité.", video: "" },
                 { name: "Mon matériel", piste: "Cours sur place",
                 description: "Connaît le matériel (bâtons, matériel de cours), sait comment manipuler le matériel en toute sécurité et en fait un usage responsable.", video: "" }
             ],
             5: [
-                { name: "Monter en ciseaux et en escalier (1 ski)", piste: "Parc d'apprentissage, terrain plat passant à un terrain légèrement montant",
-                description: "Monter de manière autonome en ciseaux et en escalier.", video: "" },
                 { name: "Descente en traversée (avec aides à l'apprentissage)", piste: "Piste facile et bien damée",
                 description: "Descente en traversée avec les skis parallèles, si possible des deux côtés sur les carres amont avec des aides à l'apprentissage.", video: "" },
-                { name: "Se relever de manière autonome sur un terrain plat et dans la pente", piste: "Terrain plat, piste facile et bien damée",
-                description: "Se relever de manière autonome sur un terrain plat et dans la pente.", video: "" },
-                { name: "Glisser avec pédalage et tricks", piste: "Terrain légèrement incliné et dégagé (avec contre-pente en option)",
-                description: "Dans la ligne de pente, effectuer des exercices d'équilibre de façon sûre et contrôlée avec ou sans aides à l'apprentissage.", video: "" },
+                { name: "Tourner dans un parcours simple", piste: "Différents parcours, par exemple forêt de mini-piquets, piste facile",
+                description: "Descente sûre et contrôlée dans un parcours en respectant différentes consignes (p. ex. forêt de piquets).", video: "" },
                 { name: "Amortir les bosses (pousser)", piste: "Petits sauts et vagues de neige, bords de piste/arête de terrain ou éléments de Magic Park",
                 description: "Franchir en toute sécurité des bosses et des creux, sans décoller les skis de la neige.", video: "" },
+                { name: "Glisser avec pédalage et tricks", piste: "Terrain légèrement incliné et dégagé (avec contre-pente en option)",
+                description: "Dans la ligne de pente, effectuer des exercices d'équilibre de façon sûre et contrôlée avec ou sans aides à l'apprentissage.", video: "" },
                 { name: "Glisser dans la ligne de pente en switch, position en V", piste: "Parc d'apprentissage, piste facile et large",
                 description: "Glisser en arrière de manière contrôlée dans la ligne de pente en position en V (position en chasse-neige).", video: "" },
-                { name: "Tourner dans un parcours simple", piste: "Différents parcours, par exemple forêt de mini-piquets, piste facile",
-                description: "Descente sûre et contrôlée dans un parcours en respectant différentes consignes (p. ex. forêt de piquets).", video: "" }
+                { name: "Monter en ciseaux et en escalier (1 ski)", piste: "Parc d'apprentissage, terrain plat passant à un terrain légèrement montant",
+                description: "Monter de manière autonome en ciseaux et en escalier.", video: "" },
+                { name: "Se relever de manière autonome sur un terrain plat et dans la pente", piste: "Terrain plat, piste facile et bien damée",
+                description: "Se relever de manière autonome sur un terrain plat et dans la pente.", video: "" },
             ],
             6: [
                 { name: "Monter en ciseaux et en escalier", piste: "Parc d'apprentissage, terrain plat passant à un terrain légèrement montant",
@@ -1046,7 +1046,7 @@ window.addEventListener('load', () => {
             9: [
                 { name: "Directives dans les snowparks", piste: "Snowpark",
                 description: "Connaît par cœur les directives dans les snowparks de SKUS et peut les appliquer activement.", video: "" },
-                { name: "La neige et ses variantes", piste: "Cours sur place",
+                { name: "La neige et ses caractéristiques", piste: "Cours sur place",
                 description: "Il connaît les différents types de neige, sait en quoi ils diffèrent et sait à quoi il faut faire attention selon les conditions d'enneigement.", video: "" },
                 { name: "Montagne et environnement", piste: "Cours sur place",
                 description: "Connaît les bases fondamentales sur la montagne et l'environnement, sait adopter un comportement respectueux de la nature et de l'environnement.", video: "" }
@@ -1060,12 +1060,12 @@ window.addEventListener('load', () => {
                 description: "Changements de direction effectués vers l'amont par des pas divergents avec un minimum de dérapage et de glisse.", video: "" },
                 { name: "Virage sur un ski vers l'amont sur le ski intérieur et le ski extérieur", piste: "Section de piste plate, piste facile et bien damée",
                 description: "Effectuer des virages sur un ski vers l'amont (virages en éventail).", video: "" },
-                { name: "Valse", piste: "Terrain plat à moyennement raide, conditions de neige compacte",
-                description: "Valses fluides à gauche et à droite (rotations de 360°) avec les skis le plus parallèles possible, skis en contact permanent avec la neige.", video: "" },
+                { name: "Virage parallèle dans un couloir de piquets", piste: "Piste moyennement difficile, différents couloirs à piquets et parcours",
+                description: "Virages parallèles contrôlés dans différents espaces prédéfinis avec des transitions aussi fluides que possible.", video: "" },
                 { name: "Fifty/fifty sur une box", piste: "Box plate facile",
                 description: "Slider sur la box avec les skis parallèles et orientés longitudinalement.", video: "" },
-                { name: "Virage parallèle dans un couloir de piquets", piste: "Piste moyennement difficile, différents couloirs à piquets et parcours",
-                description: "Virages parallèles contrôlés dans différents espaces prédéfinis avec des transitions aussi fluides que possible.", video: "" }
+                { name: "Valse", piste: "Terrain plat à moyennement raide, conditions de neige compacte",
+                description: "Valses fluides à gauche et à droite (rotations de 360°) avec les skis le plus parallèles possible, skis en contact permanent avec la neige.", video: "" },
             ],
             11: [
                 { name: "Skier dans les bosses et les dépressions", piste: "Petits sauts et vagues de neige, bords de piste/arête de terrain ou éléments de Magic Park",
@@ -1118,14 +1118,14 @@ window.addEventListener('load', () => {
                 description: "Descente contrôlée et fluide avec les skis parallèles et dans une attitude de base stable.", video: "" }
             ],
             17: [
-                { name: "Virages courts de compétition", piste: "Terrain moyennement raide et dégagé, conditions de neige compacte",
-                description: "Virage court coupé axé sur la performance.", video: "" },
                 { name: "Virages parallèles de compétition", piste: "Terrain plat à moyennement raide",
                 description: "Virage parallèle coupé axé sur la performance.", video: "" },
                 { name: "Variantes du virage coupé", piste: "Conditions de neige compacte, terrain plat passant à un terrain légèrement descendant, piste facile et bien damée",
                 description: "Bodycarve : virages coupés avec augmentation active de l'angle de carre (par une forte inclinaison -> bascule/angulation), contrôle de la vitesse en terminant complètement les virages.", video: "" },
                 { name: "Variantes du virage court", piste: "Piste facile, terrain moyennement raide à raide",
                 description: "Charleston, norvégien, pédalage volant: changement sauté de la direction de glisse. Virage sauté suédois, ollie, n'ollie: utiliser le flex du ski. Exécution prononcée et contrôle de la vitesse en terminant les virages.", video: "" },
+                { name: "Virages courts de compétition", piste: "Terrain moyennement raide et dégagé, conditions de neige compacte",
+                description: "Virage court coupé axé sur la performance.", video: "" },
                 { name: "Sauts groupés", piste: "Impulsion plate, réception à pente moyenne (arête de terrain bien visible / flat table)",
                 description: "Sauter sur les deux jambes et plier activement les jambes (décollage dynamique, phase principale accroupie). Phase de vol et d'atterrissage sûre avec une attitude de base stable.", video: "" },
                 { name: "Technique de compétition dans un parcours donné", piste: "Différentes pistes, différents parcours, par exemple forêt de mini-piquets",
@@ -1138,32 +1138,33 @@ window.addEventListener('load', () => {
                 description: "Enchaînement de virages en switch avec les skis aussi parallèles que possible et des phases de virage visibles.", video: "" },
                 { name: "Box 90° on/off", piste: "Box facile",
                 description: "Faire une rotation de 90° vers la droite ou la gauche, slider par-dessus la box et faire une autre rotation de 90° dans la direction opposée pour atterrir en avant.", video: "" },
+                { name: "Tricks sur piste 180° et suédois 180°", piste: "Section de piste plate, conditions de neige compacte",
+                description: "Sauter sur la piste et effectuer une rotation de 180°. Sur la piste, effectuer une rotation de 180° en « virage sauté suédois ».", video: "" },
                 { name: "Straight air avec grab", piste: "Snowpark, kicker S–M",
                 description: "Single grab sur un saut.", video: "" },
                 { name: "Air tricks / 180° ou 360°", piste: "Snowpark, kicker XS/S",
                 description: "Rotation de 180°/360° dans l'air sur un saut. Phase de décollage visible avec une phase de vol et d'atterrissage sûre dans une attitude de base stable.", video: "" },
-                { name: "Tricks sur piste 180° et suédois 180°", piste: "Section de piste plate, conditions de neige compacte",
-                description: "Sauter sur la piste et effectuer une rotation de 180°. Sur la piste, effectuer une rotation de 180° en « virage sauté suédois ».", video: "" },
                 { name: "Rotation sur box ou rail", piste: "Box facile, snowpark",
                 description: "Faire des combinaisons de différentes entrées, tricks et sorties sur la box / le rail.", video: "" },
                 { name: "Skicross", piste: "Skicross ou fun-line",
                 description: "Maîtriser les différents éléments en toute sécurité. Fluidité de la descente et vitesse adaptées aux éléments.", video: "" }
             ],
             19: [
-                { name: "Challenge DVA", piste: "En terrain (piste non damée) ou sur installation d'entraînement DVA",
-                description: "Utiliser correctement le DVA (trouver une personne ensevelie).", video: "" },
-                { name: "Choisir les lignes et les points d'arrêt en hors-piste", piste: "Terrain non damé / hors-piste",
-                description: "Connaître et interpréter les différents degrés de danger. Connaître l'importance d'une ligne sûre et des points d'arrêt en hors-piste.", video: "" },
                 { name: "Virages parallèles hors-piste avec changement de rayon", piste: "Terrain non damé / hors-piste, différents types de neige, terrain moyennement raide",
                 description: "Skier de façon contrôlée en position parallèle des skis dans la neige non préparée avec une attitude de base stable (changement de rayon).", video: "" },
                 { name: "Virages courts dans les bosses", piste: "Piste à bosses, pistes non damées",
                 description: "Virages contrôlés dans les bosses (position rapprochée des skis, rythme du mouvement adapté aux bosses, utilisation des bâtons comme aide pour le rythme).", video: "" },
+                { name: "Traces créatives / Powder 8", piste: "Terrain non damé / hors-piste, différents types de neige",
+                description: "Visibilité des traces symétriques grâce à une conduite synchronisée.", video: "" },
                 { name: "Air tricks par-dessus des obstacles naturels ou Powderkicker", piste: "Terrain non damé / hors-piste, cliffs, corniches",
                 description: "Maîtriser les obstacles naturels en toute sécurité. Vitesse adaptée aux obstacles. Phase de vol et d'atterrissage sûre avec une attitude de base stable.", video: "" },
+                { name: "Choisir les lignes et les points d'arrêt en hors-piste", piste: "Terrain non damé / hors-piste",
+                description: "Connaître et interpréter les différents degrés de danger. Connaître l'importance d'une ligne sûre et des points d'arrêt en hors-piste.", video: "" },
                 { name: "Descente hors-piste créative", piste: "Terrain non damé / hors-piste, différents types de neige",
                 description: "Descente hors-piste contrôlée avec des virages et des sauts adaptés au terrain (contrôle de la vitesse). Attitude de base dynamique en maintenant la stabilité du haut du corps.", video: "" },
-                { name: "Traces créatives / Powder 8", piste: "Terrain non damé / hors-piste, différents types de neige",
-                description: "Visibilité des traces symétriques grâce à une conduite synchronisée.", video: "" }
+                { name: "Challenge DVA", piste: "En terrain (piste non damée) ou sur installation d'entraînement DVA",
+                description: "Utiliser correctement le DVA (trouver une personne ensevelie).", video: "" },
+
             ]
         };
 
